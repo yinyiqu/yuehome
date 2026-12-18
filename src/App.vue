@@ -17,6 +17,13 @@ const now = ref(new Date())
 let clockTimer = null
 const FACES = ['( o o )', '( ^ ^ )', '( - - ) z', '( > < )', '( o.o )', '( ^o^ )', '( u u )', '( * * )']
 const face = ref(FACES[0])
+let faceIdx = 0
+const facePop = ref(0)
+function nextFace() {
+  faceIdx = (faceIdx + 1) % FACES.length
+  face.value = FACES[faceIdx]
+  facePop.value++
+}
 let faceTimer = null
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -84,7 +91,7 @@ const runningIds = computed(() => new Set(windows.value.map((w) => w.appId)))
 
 let drag = null
 function startDrag(event, w) {
-  if (w.max || event.target.closest('.traffic')) return
+  if (w.max || event.target.closest('.win-controls')) return
   focusWin(w)
   const p = event.touches ? event.touches[0] : event
   drag = { w, dx: p.clientX - w.x, dy: p.clientY - w.y }
@@ -124,7 +131,7 @@ function resetDesktop() {
   closeAll()
   launchpad.value = false
   menuOpen.value = false
-  face.value = FACES[Math.floor(Math.random() * FACES.length)]
+  nextFace()
 }
 
 /* ---------- 小应用：日历 ---------- */
@@ -180,9 +187,7 @@ function drawSign() { sign.value = SIGNS[Math.floor(Math.random() * SIGNS.length
 
 onMounted(() => {
   clockTimer = setInterval(() => { now.value = new Date() }, 1000)
-  faceTimer = setInterval(() => {
-    face.value = FACES[Math.floor(Math.random() * FACES.length)]
-  }, 6000)
+  faceTimer = setInterval(nextFace, 6000)
   window.addEventListener('keydown', onKeydown)
 })
 onBeforeUnmount(() => {
@@ -224,7 +229,7 @@ onBeforeUnmount(() => {
 
     <!-- 中央时钟 -->
     <section class="hero" aria-hidden="true">
-      <div class="hero-face">{{ face }}</div>
+      <button class="hero-face" title="点一下换表情" @click="nextFace"><span :key="facePop" class="face-pop">{{ face }}</span></button>
       <div class="hero-clock">{{ timeText }}</div>
       <div class="hero-date">{{ dateText }} · {{ site.title }}</div>
     </section>
@@ -240,13 +245,12 @@ onBeforeUnmount(() => {
       @mousedown="focusWin(w)"
     >
       <div class="titlebar" @mousedown="startDrag($event, w)" @touchstart="startDrag($event, w)" @dblclick="toggleMax(w)">
-        <span class="traffic">
-          <button class="dot red" title="关闭" @click="closeWin(w)"></button>
-          <button class="dot yellow" title="收起" @click="closeWin(w)"></button>
-          <button class="dot green" title="最大化" @click="toggleMax(w)"></button>
-        </span>
         <span class="win-title">{{ w.app.emoji }} {{ w.app.name }}</span>
         <span class="win-spacer"></span>
+        <span class="win-controls" @mousedown.stop @touchstart.stop @dblclick.stop>
+          <button class="ctl-btn" :title="w.max ? '还原' : '放大'" :aria-label="w.max ? '还原窗口' : '放大窗口'" @click.stop="toggleMax(w)">{{ w.max ? '⤡' : '⤢' }}</button>
+          <button class="ctl-btn close" title="关闭" aria-label="关闭窗口" @click.stop="closeWin(w)">✕</button>
+        </span>
       </div>
       <div class="win-body">
         <iframe v-if="w.app.kind === 'frame'" :src="w.app.url" :title="w.app.name" class="win-frame"></iframe>
@@ -553,4 +557,32 @@ html[data-theme="light"] .desk-label { text-shadow: 0 1px 6px rgba(255,255,255,.
   .app-tile.big { width: 58px; height: 58px; font-size: 29px; }
 }
 @media (hover: none) { .dock-item:hover .dock-tile { transform: none; } .dock-label { display: none; } }
+
+/* iOS 打磨 */
+.hero-face { pointer-events: auto; cursor: pointer; padding: 6px 18px; border-radius: 999px; transition: transform .15s ease, background .2s ease; }
+.hero-face:hover { background: var(--glass); backdrop-filter: blur(18px) saturate(1.8); }
+.hero-face:active { transform: scale(.92); }
+.face-pop { display: inline-block; animation: face-pop .35s cubic-bezier(.34,1.56,.64,1); }
+@keyframes face-pop { 0% { transform: scale(.6) rotate(-4deg); opacity: .3; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+.hero { pointer-events: none; }
+.win-controls { display: flex; gap: 8px; flex: none; }
+.ctl-btn {
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 15px; font-weight: 600; color: var(--ink);
+  background: var(--glass); border: 1px solid var(--line);
+  backdrop-filter: blur(18px) saturate(1.8);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 4px 12px rgba(0,0,0,.15);
+  transition: transform .15s ease, background .2s ease;
+}
+.ctl-btn:hover { transform: scale(1.1); }
+.ctl-btn:active { transform: scale(.9); }
+.ctl-btn.close:hover { background: rgba(255,59,48,.85); color: #fff; }
+.titlebar { height: 48px; padding: 0 10px 0 16px; }
+.window { animation: win-in .38s cubic-bezier(.32,1.25,.45,1); transform-origin: 50% 100%; transition: left .3s ease, top .3s ease, width .3s ease, height .3s ease; }
+@keyframes win-in { from { opacity: 0; transform: scale(.82) translateY(46px); } }
+.dock-item:active .dock-tile { transform: scale(.88); }
+.launch-icon:active .app-tile { transform: scale(.9); }
+button:focus-visible, input:focus-visible { outline: 2px solid rgba(90,140,255,.8); outline-offset: 2px; }
+@media (max-width: 720px) { .ctl-btn { width: 38px; height: 38px; font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
