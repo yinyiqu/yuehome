@@ -29,6 +29,17 @@ let faceTimer = null
 const pad = (n) => String(n).padStart(2, '0')
 const timeText = computed(() => `${pad(now.value.getHours())}:${pad(now.value.getMinutes())}`)
 const secText = computed(() => pad(now.value.getSeconds()))
+const lunarText = computed(() => {
+  try {
+    const parts = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', { month: 'long', day: 'numeric' }).formatToParts(now.value)
+    const monthRaw = parts.find((x) => x.type === 'month')?.value || ''
+    const dayNum = parseInt(parts.find((x) => x.type === 'day')?.value || '0', 10)
+    const months = { '一月': '正月', '十一月': '冬月', '十二月': '腊月' }
+    const month = months[monthRaw] || monthRaw
+    const dayNames = ['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十']
+    return '农历' + month + (dayNames[dayNum - 1] || '')
+  } catch { return '' }
+})
 const dateText = computed(() => {
   const d = now.value
   const week = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()]
@@ -231,7 +242,7 @@ onBeforeUnmount(() => {
     <section class="hero" aria-hidden="true">
       <button class="hero-face" title="点一下换表情" @click="nextFace"><span :key="facePop" class="face-pop">{{ face }}</span></button>
       <div class="hero-clock">{{ timeText }}</div>
-      <div class="hero-date">{{ dateText }} · {{ site.title }}</div>
+      <div class="hero-date">{{ dateText }} · {{ lunarText }}</div>
     </section>
 
 
@@ -310,7 +321,6 @@ onBeforeUnmount(() => {
       <nav class="dock" aria-label="Dock">
         <button class="dock-item" title="启动台" @click="launchpad = !launchpad">
           <span class="app-tile dock-tile launch-tile">▦</span>
-          <span class="dock-label">启动台</span>
         </button>
         <span class="dock-sep"></span>
         <button v-for="app in dockApps" :key="app.id" class="dock-item" :title="app.name" @click="openApp(app)">
@@ -318,11 +328,9 @@ onBeforeUnmount(() => {
             <img v-if="app.icon" :src="app.icon" :alt="app.name" />
             <template v-else>{{ app.emoji || '✦' }}</template>
           </span>
-          <span class="dock-label">{{ app.name }}</span>
           <span v-if="runningIds.has(app.id)" class="running-dot"></span>
         </button>
       </nav>
-      <p class="foot-note">© {{ site.since }} {{ site.author }} · 桌面版</p>
     </footer>
   </div>
 </template>
