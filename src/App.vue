@@ -47,7 +47,7 @@ const allApps = computed(() => [
   ...linkApps.map((a) => ({ ...a, kind: a.url && !/^https?:\/\//.test(a.url) ? 'frame' : 'link' })),
   ...miniApps
 ])
-const dockApps = computed(() => allApps.value.slice(0, 8))
+const dockApps = computed(() => allApps.value)
 
 /* ---------- 窗口管理 ---------- */
 const windows = ref([])
@@ -229,22 +229,6 @@ onBeforeUnmount(() => {
       <div class="hero-date">{{ dateText }} · {{ site.title }}</div>
     </section>
 
-    <!-- 桌面图标 -->
-    <nav class="desk-icons" aria-label="桌面应用">
-      <button
-        v-for="app in allApps"
-        :key="app.id"
-        class="desk-icon"
-        :title="app.desc"
-        @click="openApp(app)"
-      >
-        <span class="app-tile" :style="{ '--hue': app.hue }">
-          <img v-if="app.icon" :src="app.icon" :alt="app.name" />
-          <template v-else>{{ app.emoji || '✦' }}</template>
-        </span>
-        <span class="desk-label">{{ app.name }}</span>
-      </button>
-    </nav>
 
     <!-- 窗口 -->
     <section
@@ -352,14 +336,14 @@ button { font: inherit; background: none; border: none; cursor: pointer; color: 
 .desktop {
   position: relative; height: 100dvh; width: 100vw; overflow: hidden;
   --ink: #f2f0ea; --ink-dim: rgba(242,240,234,.65);
-  --glass: rgba(28,28,36,.55); --glass-strong: rgba(30,30,40,.82);
-  --line: rgba(255,255,255,.14); --shadow: 0 24px 60px rgba(0,0,0,.45);
+  --glass: rgba(255,255,255,.14); --glass-strong: rgba(40,40,55,.55);
+  --line: rgba(255,255,255,.35); --shadow: 0 24px 60px rgba(0,0,0,.45);
   color: var(--ink);
 }
 html[data-theme="light"] .desktop {
   --ink: #26241f; --ink-dim: rgba(38,36,31,.6);
-  --glass: rgba(255,255,255,.5); --glass-strong: rgba(255,255,255,.88);
-  --line: rgba(0,0,0,.1); --shadow: 0 24px 60px rgba(90,80,60,.25);
+  --glass: rgba(255,255,255,.32); --glass-strong: rgba(255,255,255,.55);
+  --line: rgba(255,255,255,.65); --shadow: 0 24px 60px rgba(90,80,60,.25);
 }
 .wallpaper {
   position: absolute; inset: 0;
@@ -367,14 +351,16 @@ html[data-theme="light"] .desktop {
     radial-gradient(60% 50% at 20% 15%, rgba(120,90,220,.5), transparent 70%),
     radial-gradient(55% 45% at 85% 20%, rgba(60,160,220,.45), transparent 70%),
     radial-gradient(70% 60% at 50% 95%, rgba(230,120,160,.35), transparent 70%),
-    linear-gradient(160deg, #14141f, #0b0b12);
+    linear-gradient(160deg, #1b1b2e, #0d0d18);
+  animation: drift 26s ease-in-out infinite alternate;
 }
 html[data-theme="light"] .wallpaper {
   background:
     radial-gradient(60% 50% at 20% 15%, rgba(190,170,255,.55), transparent 70%),
     radial-gradient(55% 45% at 85% 20%, rgba(160,215,255,.6), transparent 70%),
     radial-gradient(70% 60% at 50% 95%, rgba(255,200,215,.55), transparent 70%),
-    linear-gradient(160deg, #f6f2e9, #ece5d8);
+    linear-gradient(160deg, #f8f3ea, #e9e2f2);
+  animation: drift 26s ease-in-out infinite alternate;
 }
 .wallpaper::after {
   content: ""; position: absolute; inset: 0;
@@ -387,11 +373,11 @@ html[data-theme="light"] .wallpaper {
 
 /* 菜单栏 */
 .menubar {
-  position: absolute; top: 0; left: 0; right: 0; height: 34px; z-index: 100;
+  position: absolute; top: 10px; left: 12px; right: 12px; height: 40px; z-index: 100;
   display: flex; align-items: center; justify-content: space-between;
-  padding: 0 14px; font-size: 13px;
-  background: var(--glass); backdrop-filter: blur(18px) saturate(1.4);
-  border-bottom: 1px solid var(--line);
+  padding: 0 16px; font-size: 13px;
+  background: var(--glass); backdrop-filter: blur(24px) saturate(1.8);
+  border: 1px solid var(--line); border-radius: 999px; box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(255,255,255,.12), inset 1px 0 0 rgba(255,255,255,.18), var(--shadow);
 }
 .menu-left, .menu-right { display: flex; align-items: center; gap: 14px; position: relative; }
 .menu-brand { display: flex; align-items: center; gap: 8px; padding: 3px 8px; border-radius: 6px; }
@@ -399,9 +385,9 @@ html[data-theme="light"] .wallpaper {
 .brand-face { font-size: 12px; opacity: .85; }
 .menu-hint { color: var(--ink-dim); }
 .menu-drop {
-  position: absolute; top: 38px; left: 0; min-width: 190px; padding: 6px;
+  position: absolute; top: 48px; left: 0; min-width: 190px; padding: 6px;
   background: var(--glass-strong); backdrop-filter: blur(22px);
-  border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow);
+  border: 1px solid var(--line); border-radius: 20px; box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(255,255,255,.12), inset 1px 0 0 rgba(255,255,255,.18), var(--shadow);
   display: flex; flex-direction: column; z-index: 120;
 }
 .menu-drop button { text-align: left; padding: 7px 10px; border-radius: 7px; font-size: 13px; }
@@ -437,10 +423,10 @@ html[data-theme="light"] .wallpaper {
 }
 .desk-icon:hover { background: var(--glass); }
 .app-tile {
-  width: 54px; height: 54px; border-radius: 15px; display: grid; place-items: center;
+  width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center;
   font-size: 27px; color: #fff; overflow: hidden;
   background: linear-gradient(145deg, hsl(var(--hue, 220) 75% 62%), hsl(calc(var(--hue, 220) + 40) 70% 45%));
-  box-shadow: 0 8px 20px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.45);
+  box-shadow: 0 10px 24px rgba(0,0,0,.25), inset 0 1.5px 0 rgba(255,255,255,.65), inset 0 -8px 14px rgba(255,255,255,.18);
 }
 .app-tile img { width: 100%; height: 100%; object-fit: cover; }
 .app-tile.big { width: 68px; height: 68px; font-size: 34px; border-radius: 18px; }
@@ -450,12 +436,12 @@ html[data-theme="light"] .desk-label { text-shadow: 0 1px 6px rgba(255,255,255,.
 /* 窗口 */
 .window {
   position: absolute; display: flex; flex-direction: column; overflow: hidden;
-  background: var(--glass-strong); backdrop-filter: blur(24px) saturate(1.4);
-  border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow);
+  background: var(--glass-strong); backdrop-filter: blur(30px) saturate(1.8);
+  border: 1px solid var(--line); border-radius: 28px; box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(255,255,255,.12), inset 1px 0 0 rgba(255,255,255,.18), var(--shadow);
   animation: win-in .22s ease;
 }
 @keyframes win-in { from { opacity: 0; transform: scale(.96) translateY(8px); } }
-.window.max { left: 10px; right: 10px; top: 44px; bottom: 108px; width: auto; height: auto; }
+.window.max { left: 12px; right: 12px; top: 60px; bottom: 116px; width: auto; height: auto; }
 .titlebar {
   height: 40px; flex: none; display: flex; align-items: center; gap: 10px;
   padding: 0 12px; cursor: grab; user-select: none; touch-action: none;
@@ -497,12 +483,12 @@ html[data-theme="light"] .desk-label { text-shadow: 0 1px 6px rgba(255,255,255,.
 /* 启动台 */
 .launchpad {
   position: absolute; inset: 0; z-index: 90; overflow: auto;
-  background: var(--glass); backdrop-filter: blur(28px) saturate(1.5);
+  background: var(--glass); backdrop-filter: blur(36px) saturate(1.9);
   padding: 70px 24px 130px; animation: win-in .2s ease;
 }
 .launch-search {
   display: block; margin: 0 auto 34px; width: min(340px, 86vw);
-  padding: 10px 18px; border-radius: 12px; border: 1px solid var(--line);
+  padding: 11px 20px; border-radius: 999px; border: 1px solid var(--line);
   background: var(--glass-strong); color: inherit; font-size: 15px; text-align: center; outline: none;
 }
 .launch-grid {
@@ -521,9 +507,9 @@ html[data-theme="light"] .desk-label { text-shadow: 0 1px 6px rgba(255,255,255,.
 }
 .dock {
   pointer-events: auto; display: flex; align-items: flex-end; gap: 6px;
-  padding: 8px 10px; border-radius: 24px;
-  background: var(--glass); backdrop-filter: blur(22px) saturate(1.5);
-  border: 1px solid var(--line); box-shadow: var(--shadow);
+  padding: 10px 12px; border-radius: 32px;
+  background: var(--glass); backdrop-filter: blur(28px) saturate(1.9);
+  border: 1px solid var(--line); box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(255,255,255,.12), inset 1px 0 0 rgba(255,255,255,.18), var(--shadow);
   max-width: 96vw; overflow-x: auto; scrollbar-width: none;
 }
 .dock::-webkit-scrollbar { display: none; }
@@ -533,7 +519,7 @@ html[data-theme="light"] .desk-label { text-shadow: 0 1px 6px rgba(255,255,255,.
 .launch-tile { background: linear-gradient(145deg, #8e9eab, #5b6b7a); }
 .dock-label {
   position: absolute; bottom: calc(100% + 12px); white-space: nowrap; font-size: 12px;
-  padding: 4px 10px; border-radius: 8px; background: var(--glass-strong);
+  padding: 4px 10px; border-radius: 999px; background: var(--glass-strong); backdrop-filter: blur(20px) saturate(1.8);
   border: 1px solid var(--line); opacity: 0; pointer-events: none; transition: opacity .15s;
 }
 .dock-item:hover .dock-label { opacity: 1; }
@@ -547,11 +533,24 @@ html[data-theme="light"] .desk-label { text-shadow: 0 1px 6px rgba(255,255,255,.
 @media (max-width: 720px) {
   .menu-hint { display: none; }
   .hero { top: 9%; }
-  .desk-icons {
-    top: auto; right: 0; left: 0; bottom: 118px;
-    grid-template-columns: repeat(4, 1fr); padding: 0 10px;
-  }
   .app-tile { width: 52px; height: 52px; }
   .dock-tile { width: 44px; height: 44px; font-size: 22px; }
 }
+@keyframes drift { from { transform: scale(1) translate(0,0); } to { transform: scale(1.12) translate(-1.5%, 1.5%); } }
+.dock { scroll-snap-type: x proximity; }
+.dock-item { scroll-snap-align: center; flex: none; }
+@media (max-width: 720px) {
+  .menubar { left: 8px; right: 8px; top: calc(8px + env(safe-area-inset-top)); padding: 0 12px; }
+  .brand-face, .menu-date { display: none; }
+  .hero { top: 14%; }
+  .hero-clock { font-size: clamp(64px, 22vw, 96px); }
+  .dock-wrap { bottom: calc(8px + env(safe-area-inset-bottom)); }
+  .dock { max-width: calc(100vw - 16px); border-radius: 28px; padding: 8px 10px; }
+  .window { border-radius: 24px; }
+  .window.max { left: 8px; right: 8px; top: calc(56px + env(safe-area-inset-top)); bottom: 104px; }
+  .launchpad { padding: 76px 16px 120px; }
+  .launch-grid { grid-template-columns: repeat(4, 1fr); }
+  .app-tile.big { width: 58px; height: 58px; font-size: 29px; }
+}
+@media (hover: none) { .dock-item:hover .dock-tile { transform: none; } .dock-label { display: none; } }
 </style>
