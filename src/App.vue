@@ -45,6 +45,18 @@ const dateText = computed(() => {
   const week = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()]
   return `${d.getMonth() + 1}月${d.getDate()}日 ${week}`
 })
+/* 冬至小字：冬至前 7 天起在时钟下倒计时，当天显示「今日冬至」，过后自动消失。
+   日期经 sxtwl 核实：2026/2027/2030 年 12 月 22 日，2028/2029 年 12 月 21 日。 */
+const DONGZHI = { 2026: 22, 2027: 22, 2028: 21, 2029: 21, 2030: 22 }
+const dongzhiText = computed(() => {
+  const d = now.value
+  const day = DONGZHI[d.getFullYear()]
+  if (!day || d.getMonth() !== 11) return ''
+  const diff = day - d.getDate()
+  if (diff === 0) return '今日冬至'
+  if (diff > 0 && diff <= 7) return `冬至还有 ${diff} 天`
+  return ''
+})
 const greeting = computed(() => {
   const h = now.value.getHours()
   if (h < 6) return '夜深了'
@@ -242,7 +254,7 @@ onBeforeUnmount(() => {
     <section class="hero" aria-hidden="true">
       <button class="hero-face" title="点一下换表情" @click="nextFace"><span :key="facePop" class="face-pop">{{ face }}</span></button>
       <div class="hero-clock">{{ timeText }}</div>
-      <div class="hero-date">{{ dateText }} · {{ lunarText }}</div>
+      <div class="hero-date">{{ dateText }} · {{ lunarText }}<template v-if="dongzhiText"> · {{ dongzhiText }}</template></div>
     </section>
 
 
@@ -276,7 +288,7 @@ onBeforeUnmount(() => {
           <div class="cal-grid">
             <span v-for="(d, i) in calCells" :key="i" :class="{ today: isToday(d), empty: !d }">{{ d || '' }}</span>
           </div>
-          <p class="mini-note">今天是 {{ dateText }}，{{ timeText }}</p>
+          <p class="mini-note">今天是 {{ dateText }}，{{ lunarText }}<template v-if="dongzhiText">，{{ dongzhiText }}</template></p>
         </div>
 
         <div v-else-if="w.appId === 'notes'" class="mini">
