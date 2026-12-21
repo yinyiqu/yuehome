@@ -45,17 +45,33 @@ const dateText = computed(() => {
   const week = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()]
   return `${d.getMonth() + 1}月${d.getDate()}日 ${week}`
 })
-/* 冬至小字：冬至前 7 天起在时钟下倒计时，当天显示「今日冬至」，过后自动消失。
-   日期经 sxtwl 核实：2026/2027/2030 年 12 月 22 日，2028/2029 年 12 月 21 日。 */
-const DONGZHI = { 2026: 22, 2027: 22, 2028: 21, 2029: 21, 2030: 22 }
-const dongzhiText = computed(() => {
+/* 节日小字：按日历来，当天是节气或节假日才在时钟下显示，没有就不显示。
+   节气日期经 sxtwl 核实（2026-2028）；农历节日用 Intl 中国历月日匹配。 */
+const JIEQI = {
+  2026: { '1-5': '小寒', '1-20': '大寒', '2-4': '立春', '2-18': '雨水', '3-5': '惊蛰', '3-20': '春分', '4-5': '清明', '4-20': '谷雨', '5-5': '立夏', '5-21': '小满', '6-5': '芒种', '6-21': '夏至', '7-7': '小暑', '7-23': '大暑', '8-7': '立秋', '8-23': '处暑', '9-7': '白露', '9-23': '秋分', '10-8': '寒露', '10-23': '霜降', '11-7': '立冬', '11-22': '小雪', '12-7': '大雪', '12-22': '冬至' },
+  2027: { '1-5': '小寒', '1-20': '大寒', '2-4': '立春', '2-19': '雨水', '3-6': '惊蛰', '3-21': '春分', '4-5': '清明', '4-20': '谷雨', '5-6': '立夏', '5-21': '小满', '6-6': '芒种', '6-21': '夏至', '7-7': '小暑', '7-23': '大暑', '8-8': '立秋', '8-23': '处暑', '9-8': '白露', '9-23': '秋分', '10-8': '寒露', '10-23': '霜降', '11-7': '立冬', '11-22': '小雪', '12-7': '大雪', '12-22': '冬至' },
+  2028: { '1-6': '小寒', '1-20': '大寒', '2-4': '立春', '2-19': '雨水', '3-5': '惊蛰', '3-20': '春分', '4-4': '清明', '4-19': '谷雨', '5-5': '立夏', '5-20': '小满', '6-5': '芒种', '6-21': '夏至', '7-6': '小暑', '7-22': '大暑', '8-7': '立秋', '8-22': '处暑', '9-7': '白露', '9-22': '秋分', '10-8': '寒露', '10-23': '霜降', '11-7': '立冬', '11-22': '小雪', '12-6': '大雪', '12-21': '冬至' }
+}
+const SOLAR_FEST = { '1-1': '元旦', '5-1': '劳动节', '10-1': '国庆节' }
+const LUNAR_FEST = { '1-1': '春节', '1-15': '元宵节', '2-2': '龙抬头', '5-5': '端午节', '7-7': '七夕节', '7-15': '中元节', '8-15': '中秋节', '9-9': '重阳节', '12-8': '腊八节', '12-23': '小年', '12-24': '小年' }
+const festivalText = computed(() => {
   const d = now.value
-  const day = DONGZHI[d.getFullYear()]
-  if (!day || d.getMonth() !== 11) return ''
-  const diff = day - d.getDate()
-  if (diff === 0) return '今日冬至'
-  if (diff > 0 && diff <= 7) return `冬至还有 ${diff} 天`
-  return ''
+  const key = `${d.getMonth() + 1}-${d.getDate()}`
+  const names = []
+  const jq = JIEQI[d.getFullYear()]?.[key]
+  if (jq) names.push(jq)
+  try {
+    const parts = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', { month: 'numeric', day: 'numeric' }).formatToParts(d)
+    const lm = parseInt(parts.find((x) => x.type === 'month')?.value || '0', 10)
+    const ld = parseInt(parts.find((x) => x.type === 'day')?.value || '0', 10)
+    const lf = LUNAR_FEST[`${lm}-${ld}`]
+    if (lf) names.push(lf)
+    const tmr = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)
+    const tp = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', { month: 'numeric', day: 'numeric' }).formatToParts(tmr)
+    if (parseInt(tp.find((x) => x.type === 'month')?.value || '0', 10) === 1 && parseInt(tp.find((x) => x.type === 'day')?.value || '0', 10) === 1) names.push('除夕')
+  } catch {}
+  if (SOLAR_FEST[key]) names.push(SOLAR_FEST[key])
+  return names.length ? `今日${names.join(' · ')}` : ''
 })
 const greeting = computed(() => {
   const h = now.value.getHours()
@@ -254,7 +270,7 @@ onBeforeUnmount(() => {
     <section class="hero" aria-hidden="true">
       <button class="hero-face" title="点一下换表情" @click="nextFace"><span :key="facePop" class="face-pop">{{ face }}</span></button>
       <div class="hero-clock">{{ timeText }}</div>
-      <div class="hero-date">{{ dateText }} · {{ lunarText }}<template v-if="dongzhiText"> · {{ dongzhiText }}</template></div>
+      <div class="hero-date">{{ dateText }} · {{ lunarText }}<template v-if="festivalText"> · {{ festivalText }}</template></div>
     </section>
 
 
@@ -288,7 +304,7 @@ onBeforeUnmount(() => {
           <div class="cal-grid">
             <span v-for="(d, i) in calCells" :key="i" :class="{ today: isToday(d), empty: !d }">{{ d || '' }}</span>
           </div>
-          <p class="mini-note">今天是 {{ dateText }}，{{ lunarText }}<template v-if="dongzhiText">，{{ dongzhiText }}</template></p>
+          <p class="mini-note">今天是 {{ dateText }}，{{ lunarText }}<template v-if="festivalText">，{{ festivalText }}</template></p>
         </div>
 
         <div v-else-if="w.appId === 'notes'" class="mini">
