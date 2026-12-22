@@ -133,6 +133,12 @@ function focusWin(w) { w.z = ++zTop }
 function closeWin(w) { windows.value = windows.value.filter((x) => x !== w) }
 function closeAll() { windows.value = []; menuOpen.value = false }
 function toggleMax(w) { w.max = !w.max; focusWin(w) }
+/* 窗口右上角按键：有对应网站的（站内 iframe 应用）改为新标签页打开该网站；
+   日历/便签等站内小应用没有对应网站，保留放大/还原。 */
+function expandWin(w) {
+  if (w.app.url) { window.open(w.app.url, '_blank', 'noopener'); return }
+  toggleMax(w)
+}
 const runningIds = computed(() => new Set(windows.value.map((w) => w.appId)))
 
 let drag = null
@@ -294,7 +300,7 @@ onBeforeUnmount(() => {
         <span class="win-title">{{ w.app.emoji }} {{ w.app.name }}</span>
         <span class="win-spacer"></span>
         <span class="win-controls" @mousedown.stop @touchstart.stop @dblclick.stop>
-          <button class="ctl-btn" :title="w.max ? '还原' : '放大'" :aria-label="w.max ? '还原窗口' : '放大窗口'" @click.stop="toggleMax(w)">{{ w.max ? '⤡' : '⤢' }}</button>
+          <button class="ctl-btn" :title="w.app.url ? '在新标签页打开' : (w.max ? '还原' : '放大')" :aria-label="w.app.url ? '在新标签页打开对应网站' : (w.max ? '还原窗口' : '放大窗口')" @click.stop="expandWin(w)">{{ w.app.url ? '↗' : (w.max ? '⤡' : '⤢') }}</button>
           <button class="ctl-btn close" title="关闭" aria-label="关闭窗口" @click.stop="closeWin(w)">✕</button>
         </span>
       </div>
